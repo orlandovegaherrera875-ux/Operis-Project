@@ -1,0 +1,45 @@
+{
+  "name": "operis-marketplace",
+  "version": "1.3.0-beta",
+  "description": "Hyperlocal and global service marketplace with weighted discovery ranking, contract lifecycle state machine, real-time WebSocket chat, and AI tool-calling architecture.",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/*.test.js",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:seed": "node prisma/seed.js",
+    "db:studio": "prisma studio"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
+  "keywords": [
+    "marketplace",
+    "fullstack",
+    "nodejs",
+    "express",
+    "postgresql",
+    "prisma",
+    "socketio",
+    "javascript"
+  ],
+  "author": "Orlando Vega",
+  "license": "MIT",
+  "dependencies": {
+    "@prisma/client": "^6.0.0",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "socket.io": "^4.8.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "prisma": "^6.0.0"
+  }
+}
