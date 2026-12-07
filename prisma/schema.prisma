@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Provider {
+  id                  String      @id @default(cuid())
+  email               String      @unique
+  passwordHash        String? // NEW: bcrypt hash, never sent to clients
+  name                String
+  avatar              String
+  role                String
+  type                String
+  headquarters        String
+  bio                 String
+  createdAt           DateTime    @default(now())
+  services            Service[]
+  promotions          Promotion[]
+  posts               Post[]
+  postLikes           PostLike[] // NEW
+  contractsAsClient   Contract[]  @relation("ContractClient")
+  contractsAsProvider Contract[]  @relation("ContractProvider")
+  following           Follow[]    @relation("ProviderFollowing")
+  followers           Follow[]    @relation("ProviderFollowedBy")
+  sentMessages        Message[]   @relation("MessageSender")
+  receivedMessages    Message[]   @relation("MessageReceiver")
+}
+
+model Service {
+  id            String     @id @default(cuid())
+  providerId    String
+  title         String
+  scope         String
+  category      String
+  locationLabel String
+  distanceKm    Float?
+  rate          Float
+  unit          String
+  description   String
+  createdAt     DateTime   @default(now())
+  provider      Provider   @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  contracts     Contract[]
+
+  @@index([providerId])
+  @@index([createdAt])
+}
+
+model Promotion {
+  id              String   @id @default(cuid())
+  providerId      String
+  title           String
+  discountPercent Int
+  code            String
+  scope           String
+  locationLabel   String
+  distanceKm      Float?
+  expiresAt       DateTime
+  description     String
+  createdAt       DateTime @default(now())
+  provider        Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([providerId])
+  @@index([createdAt])
+  @@index([expiresAt])
+}
+
+model Post {
+  id            String     @id @default(cuid())
+  providerId    String
+  content       String
+  photoUrl      String?
+  linkUrl       String?
+  category      String
+  scope         String
+  locationLabel String
+  distanceKm    Float?
+  likes         Int        @default(0)
+  createdAt     DateTime   @default(now())
+  provider      Provider   @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  likedBy       PostLike[]
+
+  @@index([providerId])
+  @@index([createdAt])
+}
+
+// NEW: one row per (user, post) so a user can only like a post once
+model PostLike {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  user      Provider @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([postId])
+}
+
+model Contract {
+  id         String   @id @default(cuid())
+  serviceId  String
+  clientId   String
+  providerId String
+  rateLabel  String
+  status     String   @default("PENDING")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  service    Service  @relation(fields: [serviceId], references: [id])
+  client     Provider @relation("ContractClient", fields: [clientId], references: [id])
+  provider   Provider @relation("ContractProvider", fields: [providerId], references: [id])
+
+  @@index([clientId])
+  @@index([providerId])
+}
+
+model Follow {
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+  follower    Provider @relation("ProviderFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  following   Provider @relation("ProviderFollowedBy", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+  @@index([followingId])
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  senderId   String
+  receiverId String
+  text       String
+  createdAt  DateTime @default(now())
+  sender     Provider @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   Provider @relation("MessageReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@index([senderId, createdAt])
+  @@index([receiverId, createdAt])
+}

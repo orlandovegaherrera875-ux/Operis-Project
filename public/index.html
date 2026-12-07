@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operis | Global &amp; Hyperlocal Service Marketplace</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="brand">
+        <div class="brand-logo">O</div>
+        <div>
+          <span class="brand-name">Operis</span>
+          <span class="brand-version">v1.3 Beta</span>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <label for="search-input" class="sr-only">Search Operis</label>
+        <input
+          type="text"
+          id="search-input"
+          placeholder="Search services, promos, skills, companies, or locations..."
+        />
+      </div>
+
+      <nav class="nav-links" id="nav-tabs">
+        <button class="nav-btn active" data-view="feed">Feed</button>
+        <button class="nav-btn" data-view="promotions">
+          Promotions <span id="promo-count-badge" class="badge-count badge-promo-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="companies">Explore</button>
+        <button class="nav-btn" data-view="contracts">
+          Contracts <span id="contract-count-badge" class="badge-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="messages">Messages</button>
+        <button class="nav-btn" data-view="profile">Profile</button>
+      </nav>
+
+      <div class="navbar-actions">
+        <button id="toggle-ai-drawer" class="btn-ai" title="Open Operis AI Copilot">✨ AI Copilot</button>
+        <button id="open-promo-modal" class="btn-secondary">+ Promo</button>
+        <button id="open-service-modal" class="btn-primary">+ Offer Service</button>
+        <button id="open-auth-modal" class="btn-secondary" title="Sign in, register, or switch account">Sign in</button>
+        <button id="theme-toggle" class="btn-icon-box" title="Toggle Dark/Light Theme" aria-label="Toggle theme">🌙</button>
+        <button id="reset-demo-btn" class="btn-icon-box" title="Refresh Workspace Data" aria-label="Refresh workspace data">↺</button>
+        <div class="utility-menu-wrap">
+          <button
+            type="button"
+            id="utility-menu-toggle"
+            class="btn-icon-box menu-toggle"
+            aria-label="Open menu"
+            aria-expanded="false"
+            aria-controls="utility-menu"
+          >
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+          <div id="utility-menu" class="utility-menu hidden">
+            <button type="button" data-menu-panel="settings">Settings</button>
+            <button type="button" data-menu-panel="privacy">Privacy</button>
+            <button type="button" data-menu-panel="help">Help</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 3-Column Application Shell -->
+  <div class="workspace-grid">
+
+    <!-- Left Sidebar: Profile & Algorithm Controls -->
+    <aside class="sidebar-left" aria-label="Profile and discovery settings">
+      <section class="panel profile-card">
+        <div class="avatar-lg" id="sidebar-avatar">OP</div>
+        <h2 class="profile-name" id="sidebar-profile-name">Guest Visitor</h2>
+        <span class="account-type-pill" id="sidebar-account-type">Not signed in</span>
+        <p class="profile-role" id="sidebar-profile-role">Sign in or launch the demo to explore Operis.</p>
+        <p class="profile-location" id="sidebar-profile-location">Local &amp; Global Marketplace</p>
+        <div class="profile-card-actions">
+          <button class="btn-secondary" data-action="edit-profile">Edit profile</button>
+          <button class="btn-secondary" data-action="open-profile">View profile</button>
+        </div>
+        <div class="profile-stats">
+          <div>
+            <strong id="following-count">0</strong>
+            <span>Following</span>
+          </div>
+          <div>
+            <strong id="active-contracts-stat">0</strong>
+            <span>Contracts</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="panel-title">Discovery Mode</h3>
+        <div class="filter-group" id="filter-buttons">
+          <button class="filter-btn active" data-filter="all">All (Algorithmic Feed)</button>
+          <button class="filter-btn" data-filter="PROMO">Active Promotions</button>
+          <button class="filter-btn" data-filter="LOCAL">Hyperlocal Services</button>
+          <button class="filter-btn" data-filter="REMOTE">Global Remote Services</button>
+          <button class="filter-btn" data-filter="following">Following Only</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="panel-title">Feed Ranking Weights</h3>
+        <p class="panel-subtitle">
+          Score = (W<sub>p</sub>·Prox) + (W<sub>a</sub>·Affin) + (W<sub>r</sub>·Recency)
+        </p>
+
+        <div class="slider-group">
+          <label for="weight-proximity">
+            <span>Proximity Weight</span>
+            <span id="val-proximity">40%</span>
+          </label>
+          <input type="range" id="weight-proximity" min="0" max="100" value="40" />
+        </div>
+
+        <div class="slider-group">
+          <label for="weight-affinity">
+            <span>Follow Affinity Weight</span>
+            <span id="val-affinity">35%</span>
+          </label>
+          <input type="range" id="weight-affinity" min="0" max="100" value="35" />
+        </div>
+
+        <div class="slider-group">
+          <label for="weight-recency">
+            <span>Recency Weight</span>
+            <span id="val-recency">25%</span>
+          </label>
+          <input type="range" id="weight-recency" min="0" max="100" value="25" />
+        </div>
+      </section>
+    </aside>
+
+    <!-- Center Column: Dynamic Main Viewport -->
+    <main id="app-content" class="main-viewport">
+      <!-- Dynamically rendered by app.js -->
+    </main>
+
+    <!-- Right Sidebar: Live Contracts & Featured Companies -->
+    <aside class="sidebar-right" aria-label="Promotions and contracts">
+      <section class="panel">
+        <h3 class="panel-title">Active Promotions</h3>
+        <div id="sidebar-promos" class="mini-list">
+          <!-- Rendered by app.js -->
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="panel-title">Contract State Machine</h3>
+        <div id="sidebar-contracts" class="mini-list">
+          <!-- Rendered by app.js -->
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="panel-title">Suggested Companies</h3>
+        <div id="sidebar-companies" class="mini-list">
+          <!-- Rendered by app.js -->
+        </div>
+      </section>
+    </aside>
+
+  </div>
+
+  <!-- Slide-Over AI Copilot Drawer -->
+  <aside id="ai-drawer" class="ai-drawer hidden" aria-label="Operis AI Copilot">
+    <div class="ai-drawer-header">
+      <div>
+        <span class="ai-badge">TOOL-CALLING ARCHITECTURE</span>
+        <h3>Operis AI Copilot</h3>
+      </div>
+      <button type="button" id="close-ai-drawer" class="btn-icon" aria-label="Close AI Copilot">&times;</button>
+    </div>
+
+    <div class="ai-quick-prompts" id="ai-quick-prompts">
+      <button type="button" class="ai-chip" data-prompt="Find top remote engineering services">🔍 Top remote services</button>
+      <button type="button" class="ai-chip" data-prompt="Show all active promo codes">🏷️ Active promo codes</button>
+      <button type="button" class="ai-chip" data-prompt="Draft a service inquiry message">✍️ Draft inquiry</button>
+    </div>
+
+    <div id="ai-messages" class="ai-messages">
+      <div class="ai-msg ai-msg-bot">
+        Hi! I'm connected to Operis's structured catalog tools (<code>searchCatalog</code>, <code>getActivePromos</code>, <code>draftMessage</code>). Ask me to find local/remote providers, surface promo codes, or draft a proposal!
+      </div>
+    </div>
+
+    <form id="ai-form" class="ai-input-row">
+      <label for="ai-input" class="sr-only">Ask Operis AI</label>
+      <input type="text" id="ai-input" placeholder="Ask Operis AI..." required />
+      <button type="submit" class="btn-primary">Ask</button>
+    </form>
+  </aside>
+
+  <!-- Modal: Authentication (Sign In / Create Account / Demo) -->
+  <dialog id="auth-modal" class="modal-card" aria-labelledby="auth-modal-title">
+    <div class="modal-header">
+      <h2 id="auth-modal-title">Welcome to Operis</h2>
+      <button type="button" id="close-auth-modal" class="btn-icon" aria-label="Close">&times;</button>
+    </div>
+
+    <div id="auth-current-session" class="auth-session-banner hidden">
+      <div>
+        <strong id="auth-session-name"></strong>
+        <div id="auth-session-email" class="provider-meta"></div>
+      </div>
+      <button type="button" id="logout-btn" class="btn-danger">Sign out</button>
+    </div>
+
+    <div class="auth-tabs" role="tablist">
+      <button type="button" class="auth-tab active" data-auth-tab="login" role="tab" aria-selected="true">Sign in</button>
+      <button type="button" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false">Create account</button>
+    </div>
+
+    <div id="auth-error" class="auth-error hidden" role="alert"></div>
+
+    <form id="login-form">
+      <div class="form-group">
+        <label for="login-email">Email</label>
+        <input type="email" id="login-email" autocomplete="email" required placeholder="orlando@operis.dev" />
+      </div>
+      <div class="form-group">
+        <label for="login-password">Password</label>
+        <input type="password" id="login-password" autocomplete="current-password" required placeholder="Enter your password" />
+      </div>
+      <div class="modal-actions">
+        <button type="submit" class="btn-primary">Sign in</button>
+      </div>
+
+      <div class="auth-demo-box">
+        <p class="provider-meta">Exploring the portfolio demo? Sign in instantly or test two-user chat &amp; contracts:</p>
+        <div class="auth-demo-actions">
+          <button type="button" id="demo-login-btn" class="btn-secondary">⚡ 1-Click Demo (Orlando)</button>
+          <button type="button" id="fill-provider-demo-btn" class="btn-secondary">Fill Provider Account (Aethelgard)</button>
+        </div>
+      </div>
+    </form>
+
+    <form id="register-form" class="hidden">
+      <div class="form-group">
+        <label for="reg-type">Account Type</label>
+        <select id="reg-type" required>
+          <option value="Independent Provider">Personal / Independent Provider</option>
+          <option value="Company">Company / Organization</option>
+          <option value="Specialist">Specialist</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="reg-name">Full Name or Company Name</label>
+        <input type="text" id="reg-name" minlength="2" maxlength="80" required placeholder="e.g., Sofia Morales or Nova Studio" />
+      </div>
+      <div class="form-group">
+        <label for="reg-email">Email</label>
+        <input type="email" id="reg-email" autocomplete="email" required placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label for="reg-password">Password (min 8 characters)</label>
+        <input type="password" id="reg-password" autocomplete="new-password" minlength="8" maxlength="72" required placeholder="At least 8 characters" />
+      </div>
+      <div class="modal-actions">
+        <button type="submit" class="btn-primary">Create account</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Edit Profile -->
+  <dialog id="profile-modal" class="modal-card" aria-labelledby="profile-modal-title">
+    <div class="modal-header">
+      <h2 id="profile-modal-title">Edit your profile</h2>
+      <button type="button" id="close-profile-modal" class="btn-icon" aria-label="Close">&times;</button>
+    </div>
+    <form id="profile-form">
+      <div class="form-group">
+        <label for="profile-type-input">Account Type</label>
+        <select id="profile-type-input">
+          <option value="Independent Provider">Personal / Independent Provider</option>
+          <option value="Company">Company / Organization</option>
+          <option value="Specialist">Specialist</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="profile-name-input">Name or Company Name</label>
+        <input type="text" id="profile-name-input" maxlength="80" required />
+      </div>
+      <div class="form-group">
+        <label for="profile-photo-input">Profile photo (session preview)</label>
+        <div class="profile-photo-picker">
+          <input
+            hidden
+            type="file"
+            id="profile-photo-input"
+            accept="image/jpeg,image/png,image/gif,image/webp"
+            aria-label="Choose a profile photo"
+          />
+          <button type="button" id="select-profile-photo" class="btn-secondary">Select photo</button>
+          <span id="profile-photo-file-name" class="provider-meta" aria-live="polite">No new photo selected</span>
+        </div>
+        <small class="provider-meta">JPEG, PNG, GIF, or WebP; up to 1 MB.</small>
+      </div>
+      <div class="form-group">
+        <label for="profile-role-input">Headline / Industry</label>
+        <input type="text" id="profile-role-input" maxlength="100" required />
+      </div>
+      <div class="form-group">
+        <label for="profile-location-input">City or service area</label>
+        <input type="text" id="profile-location-input" maxlength="100" required />
+      </div>
+      <div class="form-group">
+        <label for="profile-bio-input">About</label>
+        <textarea id="profile-bio-input" rows="4" maxlength="1000" required></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="cancel-profile-modal" class="btn-secondary">Cancel</button>
+        <button type="submit" class="btn-primary">Save profile</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Utility Panel -->
+  <dialog id="utility-modal" class="modal-card" aria-labelledby="utility-modal-title">
+    <div class="modal-header">
+      <h2 id="utility-modal-title">Utility panel</h2>
+      <button type="button" id="close-utility-modal" class="btn-icon" aria-label="Close">&times;</button>
+    </div>
+    <div id="utility-modal-content"></div>
+  </dialog>
+
+  <!-- Modal: Publish a New Local or Global Service -->
+  <dialog id="service-modal" class="modal-card" aria-labelledby="service-modal-title">
+    <div class="modal-header">
+      <h2 id="service-modal-title">Publish a Service on Operis</h2>
+      <button type="button" id="close-service-modal" class="btn-icon" aria-label="Close">&times;</button>
+    </div>
+    <form id="service-form">
+      <div class="form-group">
+        <label for="srv-title">Service Title</label>
+        <input type="text" id="srv-title" minlength="3" maxlength="120" required placeholder="e.g., Full-Stack Web App MVP or Residential Property Management" />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="srv-scope">Delivery Scope</label>
+          <select id="srv-scope" required>
+            <option value="LOCAL">Hyperlocal (On-Site / Physical Area)</option>
+            <option value="REMOTE">Global Remote (Online / Worldwide)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="srv-category">Category Tag</label>
+          <input type="text" id="srv-category" minlength="2" maxlength="60" required placeholder="e.g., Software Engineering, Education" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="srv-rate">Rate (USD)</label>
+          <input type="number" id="srv-rate" required min="1" step="any" placeholder="65" />
+        </div>
+        <div class="form-group">
+          <label for="srv-unit">Billing Unit</label>
+          <select id="srv-unit" required>
+            <option value="hour">per hour</option>
+            <option value="project">per project</option>
+            <option value="month">per month</option>
+            <option value="session">per session</option>
+            <option value="service">per service</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="srv-location">Location / Coverage Area</label>
+          <input type="text" id="srv-location" maxlength="80" required placeholder="e.g., Local Metro (15 km) or Global Online" />
+        </div>
+        <div class="form-group">
+          <label for="srv-distance">Distance (km, local only)</label>
+          <input type="number" id="srv-distance" min="0" max="500" step="0.1" placeholder="5" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="srv-desc">Service Description &amp; Deliverables</label>
+        <textarea id="srv-desc" rows="3" minlength="10" maxlength="2000" required placeholder="Describe what clients get when contracting this service..."></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="cancel-service-modal" class="btn-secondary">Cancel</button>
+        <button type="submit" class="btn-primary">Publish to Feed</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Share a Promotion -->
+  <dialog id="promo-modal" class="modal-card" aria-labelledby="promo-modal-title">
+    <div class="modal-header">
+      <h2 id="promo-modal-title">Share a Promotion</h2>
+      <button type="button" id="close-promo-modal" class="btn-icon" aria-label="Close">&times;</button>
+    </div>
+    <form id="promo-form">
+      <div class="form-group">
+        <label for="promo-title">Promotion Headline</label>
+        <input type="text" id="promo-title" minlength="3" maxlength="120" required placeholder="e.g., 25% Off First Architecture Audit" />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="promo-discount">Discount (%)</label>
+          <input type="number" id="promo-discount" required min="1" max="100" placeholder="25" />
+        </div>
+        <div class="form-group">
+          <label for="promo-code">Promo Code</label>
+          <input type="text" id="promo-code" class="uppercase-input" required minlength="3" maxlength="24" placeholder="OPERIS25" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="promo-scope">Target Audience</label>
+          <select id="promo-scope" required>
+            <option value="REMOTE">Global Remote</option>
+            <option value="LOCAL">Hyperlocal</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="promo-expires">Valid Until</label>
+          <input type="date" id="promo-expires" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="promo-desc">Terms &amp; Details</label>
+        <textarea id="promo-desc" rows="3" minlength="10" maxlength="2000" required placeholder="Explain what services this discount applies to..."></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="cancel-promo-modal" class="btn-secondary">Cancel</button>
+        <button type="submit" class="btn-primary">Publish Promotion</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
