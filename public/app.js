@@ -3,6 +3,8 @@ const THEME_KEY = "operis_theme";
 
 // This is the global state of the app. In a more complex app, you might use a state management library like Redux or MobX, but for this small demo, a simple object is enough.
 
+// About the code
+// app.js is the main JavaScript file for the Operis web application. It handles user authentication, theme management, API interactions, real-time messaging, and rendering of various views (feed, promotions, companies, profile, contracts, messages). It uses vanilla JavaScript to manage state and DOM updates without relying on external frameworks.
 let socket = null;
 
 // The next two functions are used to persist the user's theme preference and JWT auth token in localStorage, so they survive page reloads.
@@ -94,12 +96,14 @@ async function apiFetch(url, options = {}) {
     throw new Error("Please sign in first.");
   }
 
+// The next function makes an API request to the backend, automatically including the JWT auth token in the Authorization header. If the token is missing or expired, it opens the login modal and resets the app state.
   const headers = {
     ...(options.body ? { "Content-Type": "application/json" } : {}),
     ...(options.headers || {}),
     Authorization: `Bearer ${token}`,
   };
 
+// The next function makes an API request to the backend, automatically including the JWT auth token in the Authorization header. If the token is missing or expired, it opens the login modal and resets the app state.
   const res = await fetch(url, { ...options, headers });
 
   if (res.status === 401) {
@@ -111,6 +115,8 @@ async function apiFetch(url, options = {}) {
   return res;
 }
 
+
+// The next function shows an error toast based on the API response. It tries to parse the JSON response and extract error details, falling back to a generic message if parsing fails.
 async function showApiError(res, fallbackMessage) {
   try {
     const data = await res.json();
@@ -129,6 +135,8 @@ async function showApiError(res, fallbackMessage) {
   }
 }
 
+
+// The next function groups messages by partner (the other participant in the conversation). It takes a flat array of messages and organizes them into an object keyed by partner ID, with each value being an array of messages exchanged with that partner.
 function groupMessagesByPartner(flatMessages, userId) {
   const grouped = {};
   for (const msg of flatMessages) {
@@ -142,6 +150,7 @@ function groupMessagesByPartner(flatMessages, userId) {
   return grouped;
 }
 
+// The next function fetches the initial data from the backend when the app loads or when the user signs in. It populates the store with the current user, providers, services, promotions, posts, contracts, and messages. It also sets up the selected profile and active chat provider based on the current user.
 async function hydrateFromBackend() {
   const res = await apiFetch("/api/bootstrap");
   if (!res.ok) throw new Error(`Bootstrap failed (${res.status})`);
@@ -154,6 +163,7 @@ async function hydrateFromBackend() {
     store.selectedProfileId = store.currentUserId;
   }
 
+// The next function fetches the initial data from the backend when the app loads or when the user signs in. It populates the store with the current user, providers, services, promotions, posts, contracts, and messages. It also sets up the selected profile and active chat provider based on the current user.
   const previousSelfPhoto = getProvider(store.currentUserId)?.photo || "";
 
   store.providers = (data.providers || []).map((p) =>
@@ -162,6 +172,8 @@ async function hydrateFromBackend() {
       : p
   );
 
+
+// The next function fetches the initial data from the backend when the app loads or when the user signs in. It populates the store with the current user, providers, services, promotions, posts, contracts, and messages. It also sets up the selected profile and active chat provider based on the current user.
   if (
     !store.activeChatProviderId ||
     store.activeChatProviderId === store.currentUserId ||
@@ -171,6 +183,7 @@ async function hydrateFromBackend() {
       store.providers.find((p) => p.id !== store.currentUserId)?.id || null;
   }
 
+// The next function fetches the initial data from the backend when the app loads or when the user signs in. It populates the store with the current user, providers, services, promotions, posts, contracts, and messages. It also sets up the selected profile and active chat provider based on the current user.
   store.followingIds = new Set(data.followingIds || []);
   store.likedPostIds = new Set(data.likedPostIds || []);
   store.messages = groupMessagesByPartner(data.messages || [], store.currentUserId);
@@ -207,13 +220,14 @@ async function hydrateFromBackend() {
   }));
 }
 
+// The next function initializes the Socket.io connection for real-time messaging. It connects to the server using the JWT auth token and listens for new messages. When a new message arrives, it updates the store and re-renders the app if necessary.
 function initRealtimeSockets() {
   if (typeof io === "undefined") return;
   if (socket) {
     socket.disconnect();
     socket = null;
   }
-
+// The next function initializes the Socket.io connection for real-time messaging. It connects to the server using the JWT auth token and listens for new messages. When a new message arrives, it updates the store and re-renders the app if necessary.
   const token = getAuthToken();
   if (!token) return;
 
@@ -240,6 +254,7 @@ function initRealtimeSockets() {
   });
 }
 
+// The next function completes the authentication session after a successful login or registration. It saves the JWT token, resets the selected profile and active chat provider, fetches the latest data from the backend, initializes real-time sockets, closes the auth modal, and re-renders the app. If a welcome message is provided, it shows a success toast.
 async function completeAuthSession(token, welcomeText) {
   setAuthToken(token);
   store.selectedProfileId = null;
@@ -255,6 +270,8 @@ async function completeAuthSession(token, welcomeText) {
 /* ==========================================
    2. THEME & ALGORITHMIC RANKING ENGINE
    ========================================== */
+
+// The next function applies the selected theme (light or dark) to the app. It updates the document's data-theme attribute, saves the preference in localStorage, and updates the theme toggle button's icon accordingly.
 function applyTheme(theme) {
   if (["light", "dark"].includes(theme)) {
     document.documentElement.dataset.theme = theme;
@@ -262,17 +279,19 @@ function applyTheme(theme) {
       localStorage.setItem(THEME_KEY, theme);
     }
   }
+  // Update the theme toggle button icon
   const toggleBtn = document.getElementById("theme-toggle");
   if (toggleBtn) {
     toggleBtn.textContent = theme === "dark" ? "☀️" : "🌙";
   }
 }
-
+// The next function initializes the theme when the app loads. It retrieves the saved theme from localStorage (defaulting to light) and applies it to the app.
 function initTheme() {
   const saved = localStorage.getItem(THEME_KEY) || "light";
   applyTheme(saved);
 }
 
+// The next function computes a ranking score for a feed item (service, promotion, or post) based on proximity, affinity, and recency. It uses the weights defined in the store to calculate a weighted score that determines the item's relevance in the feed.
 function computeRankScore(item) {
   const totalWeight =
     store.weights.proximity + store.weights.affinity + store.weights.recency || 1;
@@ -297,10 +316,13 @@ function computeRankScore(item) {
 /* ==========================================
    3. HELPERS & SECURITY SANITIZATION
    ========================================== */
+
+// The next function retrieves a provider object from the store based on the given provider ID. It returns the provider if found, or undefined if not found.
 function getProvider(providerId) {
   return store.providers.find((p) => p.id === providerId);
 }
 
+// The next function escapes HTML special characters in a string to prevent XSS attacks. It replaces &, <, >, ", and ' with their corresponding HTML entities.
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => {
     const entities = {
@@ -314,6 +336,7 @@ function escapeHTML(value) {
   });
 }
 
+// The next function validates a publication link to ensure it is a safe HTTP or HTTPS URL. It returns the sanitized URL if valid, or an empty string if invalid.
 const MAX_PUBLICATION_PHOTO_SIZE = 1024 * 1024;
 const PUBLICATION_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
 
@@ -327,6 +350,7 @@ function getSafePublicationLink(value) {
   }
 }
 
+// The next function checks if a publication photo is a safe base64-encoded image. It validates that the value is a string and matches the expected data URL format for JPEG, PNG, GIF, or WebP images.
 function isSafePublicationPhoto(value) {
   return (
     typeof value === "string" &&
@@ -334,6 +358,8 @@ function isSafePublicationPhoto(value) {
   );
 }
 
+
+// The next function renders the HTML for a publication's media content, including a photo and/or a link. It checks if the photo is safe and generates the appropriate HTML elements with proper escaping to prevent XSS attacks.
 function renderPublicationMedia(publication, profileName) {
   const photo = isSafePublicationPhoto(publication.photo)
     ? `<img class="publication-photo" src="${publication.photo}" alt="Photo shared by ${escapeHTML(profileName)}" loading="lazy" />`
@@ -345,6 +371,7 @@ function renderPublicationMedia(publication, profileName) {
   return `${photo}${linkHtml}`;
 }
 
+// The next function reads a publication photo file and converts it to a base64-encoded data URL. It returns a promise that resolves with the data URL or rejects with an error if the file cannot be read.
 function readPublicationPhoto(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -359,6 +386,7 @@ function readPublicationPhoto(file) {
   });
 }
 
+// The next function extracts the initials from a provider's name for use in avatar placeholders. It takes the first letter of the first two words in the name, converts them to uppercase, and returns them as a string.
 function getProfileInitials(name) {
   return (name || "OP")
     .trim()
@@ -369,12 +397,14 @@ function getProfileInitials(name) {
     .toUpperCase();
 }
 
+// The next function renders the HTML for a provider's avatar, either displaying their profile photo if available and safe, or falling back to their initials. It ensures that the output is properly escaped to prevent XSS attacks.
 function renderProfileAvatarContent(profile) {
   return isSafePublicationPhoto(profile.photo)
     ? `<img class="profile-avatar-image" src="${profile.photo}" alt="${escapeHTML(profile.name)} profile photo" />`
     : escapeHTML(getProfileInitials(profile.name));
 }
 
+// The next function renders the HTML for the publication composer form, allowing users to write a public update, add a photo, or share a link. It includes fields for the publication content, attachments, audience scope, and a submit button. The form is associated with the current user's profile and includes proper escaping to prevent XSS attacks.
 function renderPublicationComposer(returnView) {
   const self = getProvider(store.currentUserId);
   return `
@@ -405,6 +435,8 @@ function renderPublicationComposer(returnView) {
 /* ==========================================
    4. VIEW RENDERERS
    ========================================== */
+
+// The next function renders the view for users who are not signed in. It displays a message prompting them to sign in or launch the demo, along with buttons for signing in/registering and launching the 1-click demo.
 function renderSignedOutView() {
   return `
     <section class="panel empty-state">
@@ -421,6 +453,7 @@ function renderSignedOutView() {
   `;
 }
 
+// The next function renders the main app view based on the current state in the store. It updates the navigation buttons, sidebar profile, right sidebar, and the main content area according to the selected view (feed, promotions, companies, profile, contracts, or messages). If the user is not signed in, it shows the signed-out view instead.
 function renderApp() {
   document.querySelectorAll(".nav-btn").forEach((button) => {
     button.classList.toggle("active", button.dataset.view === store.currentView);
@@ -431,20 +464,24 @@ function renderApp() {
     authBtn.textContent = store.currentUserId ? "Account" : "Sign in";
   }
 
+  // Update the counts in the sidebar and badges
   document.getElementById("following-count").textContent = store.followingIds.size;
   document.getElementById("active-contracts-stat").textContent = store.contracts.length;
   document.getElementById("contract-count-badge").textContent = store.contracts.length;
   document.getElementById("promo-count-badge").textContent = store.promotions.length;
 
+  // Render the sidebar profile and right sidebar
   renderSidebarProfile();
   renderRightSidebar();
 
+  // Render the main content area based on the current view
   const container = document.getElementById("app-content");
   if (!store.currentUserId) {
     container.innerHTML = renderSignedOutView();
     return;
   }
 
+  // Render the main content area based on the current view
   if (store.currentView === "feed") {
     container.innerHTML = renderFeedView();
   } else if (store.currentView === "promotions") {
@@ -460,6 +497,7 @@ function renderApp() {
   }
 }
 
+// The next function renders the sidebar profile section, displaying the current user's avatar, name, account type, role, and location. If the user is not signed in, it shows default guest information.
 function renderSidebarProfile() {
   const profile = getProvider(store.currentUserId);
   if (!profile) {
@@ -479,11 +517,13 @@ function renderSidebarProfile() {
   document.getElementById("sidebar-profile-location").textContent = profile.headquarters;
 }
 
+// The next function renders a promotion card in the feed view. It displays the provider's information, promotion details, promo code, and action buttons for following, claiming via chat, or editing/deleting if the current user is the provider. It also shows the ranking score if provided.
 function renderPromoCard(promo, score = null) {
   const provider = getProvider(promo.providerId);
   if (!provider) return "";
   const isFollowing = store.followingIds.has(provider.id);
   const safeProvId = escapeHTML(provider.id);
+  const safePromoId = escapeHTML(promo.id);
   const scopeLabel =
     promo.scope === "LOCAL"
       ? `Local · ${escapeHTML(promo.locationLabel)}`
@@ -520,7 +560,8 @@ function renderPromoCard(promo, score = null) {
         <div class="card-actions">
           ${
             provider.id === store.currentUserId
-              ? `<button class="btn-secondary" data-action="open-profile">My profile</button>`
+              ? `<button class="btn-secondary" data-action="edit-promo" data-promo-id="${safePromoId}">Edit</button>
+                 <button class="btn-danger" data-action="delete-promo" data-promo-id="${safePromoId}">Delete</button>`
               : `<button class="btn-secondary ${isFollowing ? "following" : ""}" data-action="toggle-follow" data-provider-id="${safeProvId}">
                   ${isFollowing ? "✓ Following" : "+ Follow"}
                 </button>
@@ -532,6 +573,7 @@ function renderPromoCard(promo, score = null) {
   `;
 }
 
+// The next function renders the feed view, which includes services, promotions, and posts. It filters and ranks the items based on the active filter, search query, and ranking score. It generates HTML for each item and returns the combined feed content.
 function renderFeedView() {
   const query = store.searchQuery.toLowerCase();
 
@@ -575,12 +617,14 @@ function renderFeedView() {
         return renderPromoCard(item, item.score);
       }
 
+// The next function renders the feed view, which includes services, promotions, and posts. It filters and ranks the items based on the active filter, search query, and ranking score. It generates HTML for each item and returns the combined feed content.
       const provider = getProvider(item.providerId);
       if (!provider) return "";
       const isFollowing = store.followingIds.has(provider.id);
       const safeProvId = escapeHTML(provider.id);
       const safeItemId = escapeHTML(item.id);
 
+// The next function renders the feed view, which includes services, promotions, and posts. It filters and ranks the items based on the active filter, search query, and ranking score. It generates HTML for each item and returns the combined feed content.
       if (item.kind === "post") {
         const isLiked = store.likedPostIds.has(item.id);
         const scopeLabel = item.scope === "LOCAL" ? "Local" : "Worldwide";
@@ -607,7 +651,8 @@ function renderFeedView() {
                 <button class="btn-secondary ${isLiked ? "following" : ""}" data-action="toggle-like" data-post-id="${safeItemId}">${isLiked ? "✓ Recommended" : "♡ Recommend"}</button>
                 ${
                   provider.id === store.currentUserId
-                    ? `<button class="btn-secondary" data-action="open-profile">My profile</button>`
+                    ? `<button class="btn-secondary" data-action="edit-post" data-post-id="${safeItemId}">Edit</button>
+                       <button class="btn-danger" data-action="delete-post" data-post-id="${safeItemId}">Delete</button>`
                     : `<button class="btn-secondary ${isFollowing ? "following" : ""}" data-action="toggle-follow" data-provider-id="${safeProvId}">${isFollowing ? "✓ Following" : "+ Follow"}</button>
                        <button class="btn-secondary" data-action="open-chat" data-provider-id="${safeProvId}">Message</button>`
                 }
@@ -617,6 +662,7 @@ function renderFeedView() {
         `;
       }
 
+// The next function renders the feed view, which includes services, promotions, and posts. It filters and ranks the items based on the active filter, search query, and ranking score. It generates HTML for each item and returns the combined feed content.
       const scopeBadge =
         item.scope === "LOCAL"
           ? `<span class="badge badge-local">Local · ${escapeHTML(item.locationLabel)}</span>`
@@ -646,7 +692,8 @@ function renderFeedView() {
             <div class="card-actions">
               ${
                 provider.id === store.currentUserId
-                  ? `<button class="btn-secondary" data-action="open-profile">View my profile</button>`
+                  ? `<button class="btn-secondary" data-action="edit-service" data-service-id="${safeItemId}">Edit</button>
+                     <button class="btn-danger" data-action="delete-service" data-service-id="${safeItemId}">Delete</button>`
                   : `<button class="btn-secondary ${isFollowing ? "following" : ""}" data-action="toggle-follow" data-provider-id="${safeProvId}">
                       ${isFollowing ? "✓ Following" : "+ Follow"}
                     </button>
@@ -660,6 +707,7 @@ function renderFeedView() {
     })
     .join("");
 
+// The next function renders the feed view, which includes services, promotions, and posts. It filters and ranks the items based on the active filter, search query, and ranking score. It generates HTML for each item and returns the combined feed content.
   return `
     <div class="feed-header">
       <div>
@@ -676,6 +724,7 @@ function renderFeedView() {
   `;
 }
 
+// The next function renders the promotions view, displaying active promotions and deals shared by providers. It generates promotion cards for each active promotion and includes a button to share a new promotion. If there are no active promotions, it shows an empty state message.
 function renderPromotionsView() {
   const cards = store.promotions.map((p) => renderPromoCard(p)).join("");
   return `
@@ -690,6 +739,7 @@ function renderPromotionsView() {
   `;
 }
 
+// The next function renders the companies view, displaying a list of providers and companies that users can follow. It generates service cards for each provider, showing their information, bio, and action buttons for following, viewing profiles, or messaging. If there are no providers, it shows an empty state message.
 function renderCompaniesView() {
   const cards = store.providers
     .filter((prov) => prov.id !== store.currentUserId)
@@ -731,6 +781,7 @@ function renderCompaniesView() {
   `;
 }
 
+// The next function renders the profile view for a specific provider. It displays the provider's avatar, name, role, location, bio, and their services, promotions, and posts. If the profile belongs to the current user, it shows edit buttons for managing content. If there are no public activities, it shows an empty state message. 
 function renderProfileView() {
   const profile = getProvider(store.selectedProfileId) || getProvider(store.currentUserId);
   if (!profile) return "";
@@ -744,6 +795,7 @@ function renderProfileView() {
 
   const profileItems = [
     ...posts.map((post) => ({
+      id: post.id,
       title: post.category,
       description: post.content,
       photo: post.photo,
@@ -752,6 +804,7 @@ function renderProfileView() {
       kind: "post",
     })),
     ...services.map((service) => ({
+      id: service.id,
       title: service.title,
       description: service.description,
       scope: service.scope,
@@ -761,13 +814,21 @@ function renderProfileView() {
     })),
   ];
 
+// The next function renders the profile view for a specific provider. It displays the provider's avatar, name, role, location, bio, and their services, promotions, and posts. If the profile belongs to the current user, it shows edit buttons for managing content. If there are no public activities, it shows an empty state message.
   const avatarContent = isOwnProfile
     ? renderProfileAvatarContent(profile)
     : escapeHTML(profile.avatar || "OP");
 
   const profileCards = profileItems
-    .map(
-      (item) => `
+    .map((item) => {
+      const safeItemId = escapeHTML(item.id);
+      const ownerActions = isOwnProfile
+        ? `<div class="card-actions">
+             <button class="btn-secondary" data-action="${item.kind === "post" ? "edit-post" : "edit-service"}" data-${item.kind === "post" ? "post" : "service"}-id="${safeItemId}">Edit</button>
+             <button class="btn-danger" data-action="${item.kind === "post" ? "delete-post" : "delete-service"}" data-${item.kind === "post" ? "post" : "service"}-id="${safeItemId}">Delete</button>
+           </div>`
+        : "";
+      return `
         <article class="service-card">
           <div class="card-top">
             <span class="badge ${item.scope === "LOCAL" ? "badge-local" : "badge-remote"}">
@@ -780,10 +841,11 @@ function renderProfileView() {
           ${item.kind === "post" ? renderPublicationMedia(item, profile.name) : ""}
           <div class="card-footer">
             ${item.kind === "service" ? `<span class="price-tag">$${escapeHTML(item.rate)} <span>/ ${escapeHTML(item.unit)}</span></span>` : "<span></span>"}
+            ${ownerActions}
           </div>
         </article>
-      `
-    )
+      `;
+    })
     .join("");
 
   return `
@@ -827,6 +889,7 @@ function renderProfileView() {
   `;
 }
 
+// The next function renders the contracts view, displaying the user's active and past service contracts. It generates contract cards for each contract, showing the service title, counterparty, rate, status, and action buttons for managing the contract lifecycle. If there are no contracts, it shows an empty state message.
 function renderContractsView() {
   const rows = store.contracts
     .map((cnt) => {
@@ -892,6 +955,7 @@ function renderContractsView() {
   `;
 }
 
+// The next function renders the messages view, displaying the chat interface for real-time messaging with providers. It shows a list of chat threads on the left and the active conversation on the right. Users can select a thread, view messages, and send new messages. If there are no contacts, it shows an empty state message.
 function renderMessagesView() {
   const activeProv =
     getProvider(store.activeChatProviderId) ||
@@ -940,6 +1004,7 @@ function renderMessagesView() {
   `;
 }
 
+// The next function renders the right sidebar, displaying active promotions, contracts, and a list of companies/providers. It shows a limited number of promotions and contracts, along with follow buttons for providers. If there are no items to display, it shows appropriate messages prompting the user to sign in or indicating no active items.
 function renderRightSidebar() {
   document.getElementById("sidebar-promos").innerHTML =
     store.promotions
@@ -996,6 +1061,8 @@ function renderRightSidebar() {
 /* ==========================================
    5. AUTH MODAL HELPERS
    ========================================== */
+
+// The next function sets the active tab in the authentication modal (login or register). It shows the corresponding form and hides the other, while also clearing any error messages. It updates the tab buttons' active state and ARIA attributes for accessibility.
 function setAuthTab(tabName) {
   const loginForm = document.getElementById("login-form");
   const registerForm = document.getElementById("register-form");
@@ -1015,6 +1082,7 @@ function setAuthTab(tabName) {
   registerForm.classList.toggle("hidden", tabName !== "register");
 }
 
+// The next function displays an authentication error message in the auth modal. It updates the error box's text content and makes it visible by removing the "hidden" class.
 function showAuthError(message) {
   const errorBox = document.getElementById("auth-error");
   if (!errorBox) return;
@@ -1022,6 +1090,7 @@ function showAuthError(message) {
   errorBox.classList.remove("hidden");
 }
 
+// The next function opens the authentication modal, optionally setting the default tab (login or register) and displaying an error message. It also updates the current session banner if the user is already logged in.
 function openAuthModal(defaultTab = "login", errorMessage = "") {
   const modal = document.getElementById("auth-modal");
   const sessionBanner = document.getElementById("auth-current-session");
@@ -1038,6 +1107,7 @@ function openAuthModal(defaultTab = "login", errorMessage = "") {
   if (!modal.open) modal.showModal();
 }
 
+// The next function opens the profile editing modal. It pre-fills the form fields with the current user's profile information, such as type, name, role, location, and bio. If the user is not logged in, it prompts them to log in first.
 function openProfileModal() {
   if (!store.currentUserId) return openAuthModal("login");
   const profile = getProvider(store.currentUserId);
@@ -1053,17 +1123,20 @@ function openProfileModal() {
   if (!profileModal.open) profileModal.showModal();
 }
 
+// The next function opens a specified dialog element (modal). If the user is not logged in, it prompts them to log in first. If the dialog element is provided and not already open, it shows the modal.
 function openDialog(dialogEl) {
   if (!store.currentUserId) return openAuthModal("login");
   if (dialogEl && !dialogEl.open) dialogEl.showModal();
 }
 
+// The next function wires up a click event listener on a dialog element to close it when the backdrop (outside the dialog content) is clicked. It checks if the click target is the dialog itself and calls the close method if so.
 function wireBackdropClose(dialogEl) {
   dialogEl.addEventListener("click", (e) => {
     if (e.target === dialogEl) dialogEl.close();
   });
 }
 
+// The next function handles the demo login process. It sends a POST request to the "/api/auth/demo" endpoint to obtain a demo authentication token. If successful, it completes the authentication session and displays a welcome message. If there is an error, it shows an appropriate error message.
 async function runDemoLogin() {
   try {
     const res = await fetch("/api/auth/demo", { method: "POST" });
@@ -1081,6 +1154,9 @@ async function runDemoLogin() {
 /* ==========================================
    6. EVENT LISTENERS & API CONTROLLERS
    ========================================== */
+
+// The next block of code sets up event listeners and initializes the application when the DOM content is fully loaded. It handles theme initialization, authentication checks, real-time socket connections, and various UI interactions such as toggling themes, opening modals, submitting forms, and managing user sessions.
+
 document.addEventListener("DOMContentLoaded", async () => {
   initTheme();
 
@@ -1376,9 +1452,94 @@ document.addEventListener("DOMContentLoaded", async () => {
   const serviceModal = document.getElementById("service-modal");
   const promoModal = document.getElementById("promo-modal");
   const profileModal = document.getElementById("profile-modal");
+  const postModal = document.getElementById("post-modal");
+  const confirmModal = document.getElementById("confirm-modal");
   const profilePhotoInput = document.getElementById("profile-photo-input");
+  const serviceForm = document.getElementById("service-form");
+  const promoForm = document.getElementById("promo-form");
+  const postEditForm = document.getElementById("post-edit-form");
+  const confirmDeleteBtn = document.getElementById("confirm-delete-btn");
 
-  [serviceModal, promoModal, profileModal].forEach(wireBackdropClose);
+  let pendingDeleteHandler = null;
+
+  [serviceModal, promoModal, profileModal, postModal, confirmModal].forEach(wireBackdropClose);
+
+  function openServiceModal(service = null) {
+    if (!store.currentUserId) return openAuthModal("login");
+    serviceForm.reset();
+    serviceForm.dataset.editId = service?.id || "";
+    document.getElementById("service-modal-title").textContent = service
+      ? "Edit Service"
+      : "Publish a Service on Operis";
+    document.getElementById("service-submit-btn").textContent = service
+      ? "Save Changes"
+      : "Publish to Feed";
+
+    if (service) {
+      document.getElementById("srv-title").value = service.title || "";
+      document.getElementById("srv-scope").value = service.scope || "LOCAL";
+      document.getElementById("srv-category").value = service.category || "";
+      document.getElementById("srv-rate").value = service.rate ?? "";
+      const unitSelect = document.getElementById("srv-unit");
+      if (service.unit && !Array.from(unitSelect.options).some((o) => o.value === service.unit)) {
+        const opt = document.createElement("option");
+        opt.value = service.unit;
+        opt.textContent = `per ${service.unit}`;
+        unitSelect.appendChild(opt);
+      }
+      unitSelect.value = service.unit || "hour";
+      document.getElementById("srv-location").value = service.locationLabel || "";
+      document.getElementById("srv-distance").value =
+        service.distanceKm !== null && service.distanceKm !== undefined ? service.distanceKm : "";
+      document.getElementById("srv-desc").value = service.description || "";
+    }
+    openDialog(serviceModal);
+  }
+
+  function openPromoModal(promo = null) {
+    if (!store.currentUserId) return openAuthModal("login");
+    promoForm.reset();
+    promoForm.dataset.editId = promo?.id || "";
+    document.getElementById("promo-modal-title").textContent = promo
+      ? "Edit Promotion"
+      : "Share a Promotion";
+    document.getElementById("promo-submit-btn").textContent = promo
+      ? "Save Changes"
+      : "Publish Promotion";
+
+    if (promo) {
+      document.getElementById("promo-title").value = promo.title || "";
+      document.getElementById("promo-discount").value = promo.discountPercent ?? "";
+      document.getElementById("promo-code").value = promo.code || "";
+      document.getElementById("promo-scope").value = promo.scope || "REMOTE";
+      document.getElementById("promo-expires").value = promo.expiresAt || "";
+      document.getElementById("promo-desc").value = promo.description || "";
+    }
+    openDialog(promoModal);
+  }
+
+  function openPostEditModal(post) {
+    if (!store.currentUserId) return openAuthModal("login");
+    postEditForm.reset();
+    postEditForm.dataset.editId = post.id;
+    document.getElementById("post-edit-content").value = post.content || "";
+    document.getElementById("post-edit-scope").value = post.scope || "REMOTE";
+    document.getElementById("post-edit-link").value = post.link || "";
+    const removeWrap = document.getElementById("post-remove-photo-wrap");
+    const removeCheckbox = document.getElementById("post-remove-photo");
+    removeCheckbox.checked = false;
+    removeWrap.classList.toggle("hidden", !post.photo);
+    openDialog(postModal);
+  }
+
+  function openConfirmDelete({ title, message, onConfirm }) {
+    document.getElementById("confirm-modal-title").textContent = title;
+    document.getElementById("confirm-modal-message").textContent = message;
+    pendingDeleteHandler = onConfirm;
+    confirmDeleteBtn.disabled = false;
+    confirmDeleteBtn.textContent = "Delete";
+    if (!confirmModal.open) confirmModal.showModal();
+  }
 
   document.getElementById("select-profile-photo").addEventListener("click", () => {
     profilePhotoInput.click();
@@ -1389,16 +1550,35 @@ document.addEventListener("DOMContentLoaded", async () => {
       selectedFile ? selectedFile.name : "No new photo selected";
   });
 
-  document.getElementById("open-service-modal").addEventListener("click", () => openDialog(serviceModal));
+  document.getElementById("open-service-modal").addEventListener("click", () => openServiceModal());
   document.getElementById("close-service-modal").addEventListener("click", () => serviceModal.close());
   document.getElementById("cancel-service-modal").addEventListener("click", () => serviceModal.close());
 
-  document.getElementById("open-promo-modal").addEventListener("click", () => openDialog(promoModal));
+  document.getElementById("open-promo-modal").addEventListener("click", () => openPromoModal());
   document.getElementById("close-promo-modal").addEventListener("click", () => promoModal.close());
   document.getElementById("cancel-promo-modal").addEventListener("click", () => promoModal.close());
 
   document.getElementById("close-profile-modal").addEventListener("click", () => profileModal.close());
   document.getElementById("cancel-profile-modal").addEventListener("click", () => profileModal.close());
+
+  document.getElementById("close-post-modal").addEventListener("click", () => postModal.close());
+  document.getElementById("cancel-post-modal").addEventListener("click", () => postModal.close());
+
+  document.getElementById("close-confirm-modal").addEventListener("click", () => confirmModal.close());
+  document.getElementById("cancel-confirm-modal").addEventListener("click", () => confirmModal.close());
+  confirmDeleteBtn.addEventListener("click", async () => {
+    if (typeof pendingDeleteHandler !== "function") return;
+    confirmDeleteBtn.disabled = true;
+    confirmDeleteBtn.textContent = "Deleting...";
+    try {
+      await pendingDeleteHandler();
+      if (confirmModal.open) confirmModal.close();
+    } finally {
+      confirmDeleteBtn.disabled = false;
+      confirmDeleteBtn.textContent = "Delete";
+      pendingDeleteHandler = null;
+    }
+  });
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
@@ -1529,8 +1709,77 @@ document.addEventListener("DOMContentLoaded", async () => {
       renderApp();
     }
 
-    if (action === "open-service-modal") openDialog(serviceModal);
-    if (action === "open-promo-modal") openDialog(promoModal);
+    if (action === "open-service-modal") openServiceModal();
+    if (action === "open-promo-modal") openPromoModal();
+
+    if (action === "edit-service") {
+      const svc = store.services.find((s) => s.id === actionBtn.dataset.serviceId);
+      if (svc) openServiceModal(svc);
+    }
+
+    if (action === "delete-service") {
+      const svc = store.services.find((s) => s.id === actionBtn.dataset.serviceId);
+      if (!svc) return;
+      openConfirmDelete({
+        title: "Delete Service",
+        message: `Delete "${svc.title}"? Services with existing contracts cannot be deleted.`,
+        onConfirm: async () => {
+          const res = await apiFetch(`/api/services/${encodeURIComponent(svc.id)}`, {
+            method: "DELETE",
+          });
+          if (!res.ok) return showApiError(res, "Could not delete service.");
+          await hydrateFromBackend();
+          renderApp();
+          showToast("Service deleted.", "success");
+        },
+      });
+    }
+
+    if (action === "edit-promo") {
+      const promo = store.promotions.find((p) => p.id === actionBtn.dataset.promoId);
+      if (promo) openPromoModal(promo);
+    }
+
+    if (action === "delete-promo") {
+      const promo = store.promotions.find((p) => p.id === actionBtn.dataset.promoId);
+      if (!promo) return;
+      openConfirmDelete({
+        title: "Delete Promotion",
+        message: `Delete promotion "${promo.title}" (${promo.code})? This cannot be undone.`,
+        onConfirm: async () => {
+          const res = await apiFetch(`/api/promotions/${encodeURIComponent(promo.id)}`, {
+            method: "DELETE",
+          });
+          if (!res.ok) return showApiError(res, "Could not delete promotion.");
+          await hydrateFromBackend();
+          renderApp();
+          showToast("Promotion deleted.", "success");
+        },
+      });
+    }
+
+    if (action === "edit-post") {
+      const post = store.posts.find((p) => p.id === actionBtn.dataset.postId);
+      if (post) openPostEditModal(post);
+    }
+
+    if (action === "delete-post") {
+      const post = store.posts.find((p) => p.id === actionBtn.dataset.postId);
+      if (!post) return;
+      openConfirmDelete({
+        title: "Delete Publication",
+        message: "Delete this community publication and its recommendations? This cannot be undone.",
+        onConfirm: async () => {
+          const res = await apiFetch(`/api/posts/${encodeURIComponent(post.id)}`, {
+            method: "DELETE",
+          });
+          if (!res.ok) return showApiError(res, "Could not delete publication.");
+          await hydrateFromBackend();
+          renderApp();
+          showToast("Publication deleted.", "success");
+        },
+      });
+    }
   });
 
   // Chat & Publication Submissions
@@ -1667,9 +1916,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     showToast("Profile updated.", "success");
   });
 
-  // Service Form Submit -> POST /api/services
-  document.getElementById("service-form").addEventListener("submit", async (e) => {
+  // Service Form Submit -> POST /api/services or PATCH /api/services/:id
+  serviceForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const editId = serviceForm.dataset.editId || "";
+    const submitBtn = document.getElementById("service-submit-btn");
     const scope = document.getElementById("srv-scope").value;
     const rawDistance = document.getElementById("srv-distance").value;
     const distanceKm =
@@ -1679,55 +1930,146 @@ document.addEventListener("DOMContentLoaded", async () => {
           : 5.0
         : null;
 
-    const res = await apiFetch("/api/services", {
-      method: "POST",
-      body: JSON.stringify({
-        title: document.getElementById("srv-title").value.trim(),
-        scope,
-        category: document.getElementById("srv-category").value.trim(),
-        locationLabel: document.getElementById("srv-location").value.trim(),
-        distanceKm,
-        rate: Number(document.getElementById("srv-rate").value),
-        unit: document.getElementById("srv-unit").value,
-        description: document.getElementById("srv-desc").value.trim(),
-      }),
-    });
-    if (!res.ok) return showApiError(res, "Could not publish service.");
+    submitBtn.disabled = true;
+    try {
+      const url = editId ? `/api/services/${encodeURIComponent(editId)}` : "/api/services";
+      const res = await apiFetch(url, {
+        method: editId ? "PATCH" : "POST",
+        body: JSON.stringify({
+          title: document.getElementById("srv-title").value.trim(),
+          scope,
+          category: document.getElementById("srv-category").value.trim(),
+          locationLabel: document.getElementById("srv-location").value.trim(),
+          distanceKm,
+          rate: Number(document.getElementById("srv-rate").value),
+          unit: document.getElementById("srv-unit").value,
+          description: document.getElementById("srv-desc").value.trim(),
+        }),
+      });
+      if (!res.ok) {
+        return showApiError(res, editId ? "Could not update service." : "Could not publish service.");
+      }
 
-    await hydrateFromBackend();
-    if (serviceModal.open) serviceModal.close();
-    e.target.reset();
-    store.currentView = "feed";
-    renderApp();
-    showToast("Service published to the feed.", "success");
+      await hydrateFromBackend();
+      if (serviceModal.open) serviceModal.close();
+      serviceForm.reset();
+      serviceForm.dataset.editId = "";
+      if (!editId) store.currentView = "feed";
+      renderApp();
+      showToast(editId ? "Service updated." : "Service published to the feed.", "success");
+    } finally {
+      submitBtn.disabled = false;
+    }
   });
 
-  // Promo Form Submit -> POST /api/promotions
-  document.getElementById("promo-form").addEventListener("submit", async (e) => {
+  // Promo Form Submit -> POST /api/promotions or PATCH /api/promotions/:id
+  promoForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const editId = promoForm.dataset.editId || "";
+    const submitBtn = document.getElementById("promo-submit-btn");
     const scope = document.getElementById("promo-scope").value;
     const self = getProvider(store.currentUserId);
-    const res = await apiFetch("/api/promotions", {
-      method: "POST",
-      body: JSON.stringify({
-        title: document.getElementById("promo-title").value.trim(),
-        discountPercent: Number(document.getElementById("promo-discount").value),
-        code: document.getElementById("promo-code").value.trim().toUpperCase(),
-        scope,
-        locationLabel: scope === "LOCAL" ? self?.headquarters || "Local area" : "Global Remote",
-        distanceKm: scope === "LOCAL" ? 5.0 : null,
-        expiresAt: document.getElementById("promo-expires").value,
-        description: document.getElementById("promo-desc").value.trim(),
-      }),
-    });
-    if (!res.ok) return showApiError(res, "Could not publish promotion.");
 
-    await hydrateFromBackend();
-    if (promoModal.open) promoModal.close();
-    e.target.reset();
-    store.currentView = "promotions";
-    renderApp();
-    showToast("Promotion published.", "success");
+    submitBtn.disabled = true;
+    try {
+      const url = editId ? `/api/promotions/${encodeURIComponent(editId)}` : "/api/promotions";
+      const res = await apiFetch(url, {
+        method: editId ? "PATCH" : "POST",
+        body: JSON.stringify({
+          title: document.getElementById("promo-title").value.trim(),
+          discountPercent: Number(document.getElementById("promo-discount").value),
+          code: document.getElementById("promo-code").value.trim().toUpperCase(),
+          scope,
+          locationLabel: scope === "LOCAL" ? self?.headquarters || "Local area" : "Global Remote",
+          distanceKm: scope === "LOCAL" ? 5.0 : null,
+          expiresAt: document.getElementById("promo-expires").value,
+          description: document.getElementById("promo-desc").value.trim(),
+        }),
+      });
+      if (!res.ok) {
+        return showApiError(res, editId ? "Could not update promotion." : "Could not publish promotion.");
+      }
+
+      await hydrateFromBackend();
+      if (promoModal.open) promoModal.close();
+      promoForm.reset();
+      promoForm.dataset.editId = "";
+      if (!editId) store.currentView = "promotions";
+      renderApp();
+      showToast(editId ? "Promotion updated." : "Promotion published.", "success");
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+
+  // Post Edit Form Submit -> PATCH /api/posts/:id
+  postEditForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const editId = postEditForm.dataset.editId || "";
+    const existing = store.posts.find((p) => p.id === editId);
+    if (!editId || !existing) return;
+
+    const content = document.getElementById("post-edit-content").value.trim();
+    const scope = document.getElementById("post-edit-scope").value;
+    const rawLink = document.getElementById("post-edit-link").value.trim();
+    const link = getSafePublicationLink(rawLink);
+    const photoFile = document.getElementById("post-edit-photo").files[0];
+    const removePhoto = document.getElementById("post-remove-photo").checked;
+
+    if (rawLink && !link) {
+      showToast("Please enter a valid HTTP or HTTPS link.", "error");
+      return;
+    }
+    if (photoFile && !PUBLICATION_PHOTO_TYPES.has(photoFile.type)) {
+      showToast("Choose a JPEG, PNG, GIF, or WebP photo.", "error");
+      return;
+    }
+    if (photoFile && photoFile.size > MAX_PUBLICATION_PHOTO_SIZE) {
+      showToast("Photos must be 1 MB or smaller.", "error");
+      return;
+    }
+
+    let photoUrl = removePhoto ? null : existing.photo || null;
+    if (photoFile) {
+      try {
+        photoUrl = await readPublicationPhoto(photoFile);
+      } catch {
+        showToast("The selected photo could not be read.", "error");
+        return;
+      }
+    }
+
+    if (!content && !photoUrl && !link) {
+      showToast("Post must include text, a photo, or a link.", "error");
+      return;
+    }
+
+    const submitBtn = document.getElementById("post-submit-btn");
+    const self = getProvider(store.currentUserId);
+    submitBtn.disabled = true;
+    try {
+      const res = await apiFetch(`/api/posts/${encodeURIComponent(editId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          content,
+          photoUrl,
+          linkUrl: link || null,
+          scope,
+          locationLabel: scope === "LOCAL" ? self?.headquarters || "Local area" : "Worldwide",
+          distanceKm: scope === "LOCAL" ? existing.distanceKm ?? 5 : null,
+        }),
+      });
+      if (!res.ok) return showApiError(res, "Could not update publication.");
+
+      await hydrateFromBackend();
+      if (postModal.open) postModal.close();
+      postEditForm.reset();
+      postEditForm.dataset.editId = "";
+      renderApp();
+      showToast("Publication updated.", "success");
+    } finally {
+      submitBtn.disabled = false;
+    }
   });
 
   renderApp();
